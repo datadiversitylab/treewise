@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>treewise</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script src="/htmx.min.js"></script>
+</head>
+
+<body hx-headers='js:{"X-Token": new URLSearchParams(location.search).get("token")}'>
+
+<header>
+  <img src="/logo.svg" alt="" class="mark">
+  <h1>treewise</h1>
+  <span class="version">{{version}}</span>
+  <nav>
+    <a href="#about">About</a>
+    <form hx-post="/api/quit" hx-target="#results">
+      <button class="plain">Quit</button>
+    </form>
+  </nav>
+</header>
+
+<main>
+
+<section class="panel area-data">
+  <h2>1. Data</h2>
+
+  <form hx-post="/api/example" hx-target="#data" hx-swap="innerHTML">
+    <button class="link">Load example data</button>
+  </form>
+
+  <form hx-post="/api/tree" hx-target="#data" hx-swap="innerHTML"
+        hx-encoding="multipart/form-data">
+    <label>Tree
+      <input type="file" name="tree" accept=".tre,.tree,.nex,.nwk,.newick">
+    </label>
+    <button>Load</button>
+  </form>
+
+  <form hx-post="/api/table" hx-target="#data" hx-swap="innerHTML"
+        hx-encoding="multipart/form-data">
+    <label>Table (csv)
+      <input type="file" name="table" accept=".csv">
+    </label>
+    <button>Load</button>
+  </form>
+
+  <div id="data"><p class="muted">Load a tree to begin.</p></div>
+</section>
+
+<section class="panel area-catalog">
+  <h2>2. Analysis</h2>
+  <input type="search" id="filter" placeholder="Filter analyses" autocomplete="off">
+  <div id="catalog" hx-get="/api/catalog" hx-trigger="load"></div>
+</section>
+
+<section class="panel area-args">
+  <h2>3. Arguments</h2>
+  <div id="form"><p class="muted">Pick an analysis.</p></div>
+</section>
+
+<section class="output area-results">
+  <h2>4. Results</h2>
+  <a href="/api/download" id="download" download>Download everything</a>
+  <div id="busy" class="htmx-indicator">Working...</div>
+  <div id="results"><p class="muted">Run an analysis to see results here.</p></div>
+</section>
+
+</main>
+
+<footer id="about">
+  <div>
+    <strong>treewise</strong> is built by
+    <a href="https://datadiversitylab.github.io" target="_blank" rel="noopener">Cristian Roman-Palacios</a>
+    at the College of Information Science, University of Arizona.
+  </div>
+  <div>Cite as: Roman-Palacios C (2026). treewise.</div>
+  <div>
+    <a href="https://github.com/datadiversitylab/treewise" target="_blank" rel="noopener">Source on GitHub</a>
+    &middot;
+    <a href="https://github.com/datadiversitylab/treewise/issues/new" target="_blank" rel="noopener">Suggest an analysis</a>
+    &middot;
+    <a href="https://github.com/datadiversitylab/treewise#adding-an-analysis" target="_blank" rel="noopener">Write one yourself</a>
+  </div>
+  
+  <div>
+    <a href="https://github.com/datadiversitylab/treewise/releases/latest" target="_blank" rel="noopener">Check for a newer version</a>
+  </div>
+  
+</footer>
+
+<script>
+  // The browser fetches the download directly, so the token has to be in the URL
+  var token = new URLSearchParams(location.search).get("token") || "";
+  document.getElementById("download").href = "/api/download?token=" + token;
+
+  // Filter the analysis list as the user types, hiding a group heading once
+  // nothing under it is left
+  document.getElementById("filter").addEventListener("input", function (e) {
+    var q = e.target.value.toLowerCase();
+    var nodes = document.getElementById("catalog").children;
+    var seen = 0, heading = null;
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.tagName === "H4") {
+        if (heading) heading.style.display = seen ? "" : "none";
+        heading = el;
+        seen = 0;
+        continue;
+      }
+      var hit = el.textContent.toLowerCase().indexOf(q) !== -1;
+      el.style.display = hit ? "" : "none";
+      if (hit) seen++;
+    }
+    if (heading) heading.style.display = seen ? "" : "none";
+  });
+</script>
+
+</body>
+</html>

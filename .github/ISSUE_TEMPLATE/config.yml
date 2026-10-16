@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How to write an analysis yourself
+    url: https://github.com/datadiversitylab/treewise#adding-an-analysis
+    about: One file in analyses/ and one line in the test script. Pull requests welcome.
+  - name: Data Diversity Lab
+    url: https://datadiversitylab.github.io
+    about: Who builds this.

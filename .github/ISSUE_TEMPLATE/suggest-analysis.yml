@@ -1,0 +1,65 @@
+name: Suggest an analysis
+description: Ask for a method to be added to treewise
+title: "Analysis: "
+labels: ["analysis request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Two lines is enough. The first two fields are the ones that matter.
+
+  - type: input
+    id: what
+    attributes:
+      label: What analysis
+      description: The method in plain words.
+      placeholder: Phylogenetic path analysis
+    validations:
+      required: true
+
+  - type: input
+    id: fn
+    attributes:
+      label: Which function
+      description: Package and function, if you know one. Leave it blank if you do not.
+      placeholder: phylopath::phylo_path
+    validations:
+      required: false
+
+  - type: textarea
+    id: why
+    attributes:
+      label: What you would use it for
+      description: One or two sentences. This helps me pick sensible defaults.
+    validations:
+      required: false
+
+  - type: textarea
+    id: inputs
+    attributes:
+      label: What the user would need to choose
+      description: The arguments you would want on screen. A list is fine.
+      placeholder: |
+        a response column
+        one or more predictor columns
+        a model set
+    validations:
+      required: false
+
+  - type: input
+    id: paper
+    attributes:
+      label: Reference
+      description: The paper describing the method, if there is one.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Before you post
+      options:
+        - label: This wraps a method that already exists in an R package, rather than proposing a new one.
+          required: false
+        - label: I checked that treewise does not already have it.
+          required: true

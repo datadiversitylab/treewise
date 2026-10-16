@@ -1,0 +1,68 @@
+name: Something broke
+description: Report an error or wrong result
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The log file in the download holds the version and every argument used. Attaching it answers most of what I would ask.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include the error message exactly as it appeared.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+    validations:
+      required: false
+
+  - type: input
+    id: analysis
+    attributes:
+      label: Which analysis
+      placeholder: Phylogenetic regression
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to get there
+      placeholder: |
+        loaded the example data
+        matched on species
+        ran the regression with two predictors
+    validations:
+      required: false
+
+  - type: textarea
+    id: data
+    attributes:
+      label: Your data
+      description: Tips in the tree, rows in the table, and anything unusual about it. Attach the files if you can share them.
+      placeholder: 420 tips, 380 rows, a few species with missing trait values
+    validations:
+      required: false
+
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and R version
+      placeholder: macOS 15, R 4.5.1
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you post
+      options:
+        - label: I ran `Rscript tools/test-engine.R` and said below whether it passed.
+          required: false

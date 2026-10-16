@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Treewise
+Comment=Comparative analyses in R, in your browser
+Exec=bash -c 'cd "$(dirname "%k")" && ./treewise.sh'
+Terminal=true
+Categories=Science;Biology;

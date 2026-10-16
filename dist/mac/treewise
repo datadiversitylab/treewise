@@ -1,0 +1,45 @@
+#!/bin/bash
+# Launcher inside the macOS app bundle.
+# An app started from the Finder gets a minimal PATH that usually does not
+# include where R lives, so Rscript is looked for in the known locations.
+
+APP="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$APP/Resources"
+
+say() {
+  osascript -e "display dialog \"$1\" with title \"Treewise\" buttons {\"OK\"} default button 1" >/dev/null 2>&1
+}
+
+RSCRIPT=""
+for candidate in \
+  "/Library/Frameworks/R.framework/Resources/bin/Rscript" \
+  "/usr/local/bin/Rscript" \
+  "/opt/homebrew/bin/Rscript" \
+  "/usr/bin/Rscript"
+do
+  if [ -x "$candidate" ]; then RSCRIPT="$candidate"; break; fi
+done
+
+if [ -z "$RSCRIPT" ]; then
+  RSCRIPT="$(command -v Rscript 2>/dev/null)"
+fi
+
+if [ -z "$RSCRIPT" ]; then
+  say "R was not found on this Mac. Install it from cloud.r-project.org and open Treewise again."
+  exit 1
+fi
+
+# Keep a log next to the app so a silent failure can still be read afterwards
+LOG="$HOME/Library/Logs/treewise.log"
+mkdir -p "$(dirname "$LOG")"
+
+"$RSCRIPT" "$ROOT/launch.R" >>"$LOG" 2>&1
+STATUS=$?
+
+if [ $STATUS -ne 0 ]; then
+  # Put the actual error in the dialog, not just a path to go and read
+  TAIL="$(tail -n 6 "$LOG" 2>/dev/null | tr '"' "'" | tr '\n' ' ')"
+  say "Treewise stopped with an error.\n\n$TAIL\n\nFull log: Library/Logs/treewise.log"
+fi
+
+exit $STATUS

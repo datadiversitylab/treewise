@@ -1,0 +1,102 @@
+name: release
+
+# Two ways in.
+#   Actions tab, Run workflow, pick patch, minor, or major. It bumps VERSION,
+#   commits, tags, builds, and publishes. Nothing to do locally.
+#   Or push a tag yourself, v0.2.0, and it builds that.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to raise
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+        required: true
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # macOS because hdiutil only exists here, and a disk image is the only way
+    # the Mac app keeps its executable bit. The same runner makes all three.
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bump the version and tag it
+        id: bump
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          current=$(tr -d '[:space:]' < VERSION)
+          IFS=. read -r major minor patch <<< "$current"
+          case "${{ inputs.bump }}" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+          esac
+          next="$major.$minor.$patch"
+          echo "$next" > VERSION
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add VERSION
+          git commit -m "Release $next"
+          git tag "v$next"
+          # A push made with GITHUB_TOKEN does not start another workflow run,
+          # so this cannot loop back into itself
+          git push origin "HEAD:${{ github.ref_name }}" "v$next"
+
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+          echo "Released $next" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Settle on the version
+        id: v
+        run: |
+          if [ -n "${{ steps.bump.outputs.version }}" ]; then
+            echo "version=${{ steps.bump.outputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build all three downloads
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: bash tools/build-release.sh
+
+      # If htmx did not download, the Mac app crashes on first run because the
+      # disk image is read only. Better to fail here than to ship that.
+      - name: htmx has to be inside the build
+        run: test -f www/htmx.min.js || { echo "htmx missing, refusing to release"; exit 1; }
+
+      - name: Check all three landed
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          ls -lh release/
+          test -f "release/treewise-$VERSION-mac.dmg"
+          test -f "release/treewise-$VERSION-windows.zip"
+          test -f "release/treewise-$VERSION-linux.tar.gz"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          name: treewise ${{ steps.v.outputs.version }}
+          files: release/*
+          generate_release_notes: true
+          body: |
+            R has to be installed. Get it from https://cloud.r-project.org
+
+            **macOS** Open the dmg, drag treewise to Applications, double-click it. The app is not signed, so the first open needs System Settings, Privacy and Security, Open Anyway.
+
+            **Windows** Unzip, double-click Treewise.bat.
+
+            **Linux** Untar, double-click treewise.sh, or run it from a terminal.
+
+            The first launch installs the R packages it needs and takes a few minutes. After that it starts in seconds.
+
+            Cite as: Roman-Palacios C (2026). treewise.
