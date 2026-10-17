@@ -193,6 +193,7 @@ example_data <- function(n = 60, seed = 1) {
                     range_size = exp(as.numeric(y)),
                     richness = 1 + stats::rpois(n, 2),
                     habitat = sample(c("forest", "open"), n, replace = TRUE),
+                    color = sample(c("red", "blue"), n, replace = TRUE),
                     stringsAsFactors = FALSE)
   list(tree = tree, dat = dat)
 }
