@@ -5,33 +5,6 @@
 
 Point and click comparative analyses in R.
 
-## What is included in this repo
-
-    Tree
-      Tree summary                size, depth, resolution, branch lengths
-
-    Comparative models
-      Phylogenetic regression     PGLS through caper
-      Phylogenetic ANOVA          group means against a simulated null, phytools
-      Independent contrasts       Felsenstein's contrasts for two traits, ape
-      Phylogenetic PCA            phyl.pca through phytools
-
-    Trait evolution
-      Phylogenetic signal         Pagel's lambda or Blomberg's K, phytools
-      Continuous model fit        BM, OU, and EB ranked by AICc, geiger
-      Discrete model fit          ER, SYM, and ARD ranked by AICc, geiger
-      Ancestral states            continuous, ape
-      Ancestral states, discrete  node probabilities and a pie tree, ape
-
-    Diversification
-      Diversification rate        Magallon and Sanderson rates, geiger
-      Lineages through time       accumulation curve with gamma, ape
-
-    Visualization
-      Plot the tree               four layouts, tips sized by a trait
-
-This list can be easily expanded.
-
 ## Running it
 
     Rscript launch.R
