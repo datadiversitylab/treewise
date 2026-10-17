@@ -23,16 +23,26 @@
   </nav>
 </header>
 
+<section class="intro">
+  <p>
+    <strong>treewise</strong> runs phylogenetic comparative analyses on your own
+    computer, using the same R packages the methods were published in.
+    Load a tree and a table, match them on species names, pick an analysis, read
+    the results. New here? Start with <strong>Load example data</strong>, which
+    gives you a simulated tree with traits to try anything in the list.
+  </p>
+</section>
+
 <main>
 
 <section class="panel area-data">
   <h2>1. Data</h2>
 
-  <form hx-post="/api/example" hx-target="#data" hx-swap="innerHTML">
+  <form hx-post="/api/example" hx-target="#loader" hx-swap="innerHTML">
     <button class="link">Load example data</button>
   </form>
 
-  <form hx-post="/api/tree" hx-target="#data" hx-swap="innerHTML"
+  <form hx-post="/api/tree" hx-target="#loader" hx-swap="innerHTML"
         hx-encoding="multipart/form-data">
     <label>Tree
       <input type="file" name="tree" accept=".tre,.tree,.nex,.nwk,.newick">
@@ -40,7 +50,7 @@
     <button>Load</button>
   </form>
 
-  <form hx-post="/api/table" hx-target="#data" hx-swap="innerHTML"
+  <form hx-post="/api/table" hx-target="#loader" hx-swap="innerHTML"
         hx-encoding="multipart/form-data">
     <label>Table (csv)
       <input type="file" name="table" accept=".csv">
@@ -48,13 +58,22 @@
     <button>Load</button>
   </form>
 
-  <div id="data"><p class="muted">Load a tree to begin.</p></div>
+  <div id="loader"><p class="muted">Load a tree to begin.</p></div>
+
+  <h3 class="sub">What you loaded</h3>
+  <div id="visual" class="scroll"><p class="muted">Load a tree.</p></div>
+
+  <details class="fold">
+    <summary>Clean up the tree or table</summary>
+    <div id="adjust"><p class="muted">Load a tree.</p></div>
+  </details>
+
 </section>
 
 <section class="panel area-catalog">
   <h2>2. Analysis</h2>
   <input type="search" id="filter" placeholder="Filter analyses" autocomplete="off">
-  <div id="catalog" hx-get="/api/catalog" hx-trigger="load"></div>
+  <div id="catalog" class="scroll" hx-get="/api/catalog" hx-trigger="load"></div>
 </section>
 
 <section class="panel area-args">
@@ -74,7 +93,7 @@
 <footer id="about">
   <div>
     <strong>treewise</strong> is built by
-    <a href="https://datadiversitylab.github.io" target="_blank" rel="noopener">Cristian Roman-Palacios</a>
+    <a href="https://cromanpa94.github.io" target="_blank" rel="noopener">Cristian Roman-Palacios</a>
     at the College of Information Science, University of Arizona.
   </div>
   <div>Cite as: Roman-Palacios C (2026). treewise.</div>
@@ -85,11 +104,6 @@
     &middot;
     <a href="https://github.com/datadiversitylab/treewise#adding-an-analysis" target="_blank" rel="noopener">Write one yourself</a>
   </div>
-  
-  <div>
-    <a href="https://github.com/datadiversitylab/treewise/releases/latest" target="_blank" rel="noopener">Check for a newer version</a>
-  </div>
-  
 </footer>
 
 <script>

@@ -1,6 +1,6 @@
 # data.R
-# Reading, matching, and trimming. Everything that changes the tree or the
-# table happens here, never inside an analysis.
+# Reading, previewing, processing, matching, and adjusting. Everything that
+# changes the tree or the table happens here, never inside an analysis.
 
 
 # Read a tree whether the file is newick or nexus
@@ -14,6 +14,68 @@ read_tree_any <- function(path) {
   }
   if (inherits(tree, "multiPhylo")) tree <- tree[[1]]
   tree
+}
+
+
+# What the tree is, reported before any table is loaded
+tree_facts <- function(tree) {
+  depths <- ape::node.depth.edgelength(tree)
+  list(tips = ape::Ntip(tree),
+       internal_nodes = tree$Nnode,
+       root_to_tip_depth = max(depths),
+       ultrametric = ape::is.ultrametric(tree),
+       fully_resolved = ape::is.binary(tree),
+       rooted = ape::is.rooted(tree),
+       mean_branch_length = mean(tree$edge.length),
+       shortest_branch = min(tree$edge.length))
+}
+
+
+# The first few tip labels, so the user can see what names the tree actually uses
+tip_preview <- function(tree, n = 8) {
+  labels <- tree$tip.label
+  shown <- utils::head(labels, n)
+  list(shown = shown, total = length(labels))
+}
+
+
+# The first few values of one column, so the user can see what is in it
+column_preview <- function(dat, column, n = 10) {
+  if (!column %in% names(dat)) stop("Column '", column, "' is not in the table")
+  x <- dat[[column]]
+  list(column = column,
+       type = if (is.numeric(x)) "numeric" else "text",
+       missing = sum(is.na(x)),
+       distinct = length(unique(x)),
+       shown = utils::head(as.character(x), n),
+       total = length(x))
+}
+
+
+# Extend terminal branches so every tip ends at the same depth. This is the
+# extend kludge, not a dating method, and it does change branch lengths.
+ultrametrize <- function(tree) {
+  n <- ape::Ntip(tree)
+  depths <- ape::node.depth.edgelength(tree)[seq_len(n)]
+  target <- max(depths)
+  tip_edges <- match(seq_len(n), tree$edge[, 2])
+  tree$edge.length[tip_edges] <- tree$edge.length[tip_edges] + (target - depths)
+  tree
+}
+
+
+# Tree processing. Polytomies are resolved with zero length branches, which is
+# what multi2di does, so a forced binary tree carries no new information.
+process_tree <- function(tree, action) {
+  if (identical(action, "ultrametric")) {
+    if (ape::is.ultrametric(tree)) stop("The tree is already ultrametric")
+    return(ultrametrize(tree))
+  }
+  if (identical(action, "binary")) {
+    if (ape::is.binary(tree)) stop("The tree is already fully resolved")
+    return(ape::multi2di(tree, random = FALSE))
+  }
+  stop("Unknown processing step")
 }
 
 
@@ -31,8 +93,10 @@ match_data <- function(tree, dat, species_col) {
 
   shared <- intersect(tree$tip.label, labels)
   if (length(shared) < 3) {
-    stop("Only ", length(shared), " species match between the tree and the table. ",
-         "Check that '", species_col, "' holds names written the same way as the tips.")
+    stop("Only ", length(shared), " species match on '", species_col,
+         "'. The tree starts with ", paste(utils::head(tree$tip.label, 3), collapse = ", "),
+         " and that column starts with ", paste(utils::head(labels, 3), collapse = ", "),
+         ". Pick another column, or fix the names.")
   }
 
   dropped_tips <- setdiff(tree$tip.label, labels)
@@ -53,18 +117,50 @@ match_data <- function(tree, dat, species_col) {
 }
 
 
-# Remove tips by name, keeping the table in step
-drop_terminals <- function(tree, dat, species_col, tips) {
-  tips <- intersect(tips, tree$tip.label)
-  if (length(tips) == 0) stop("None of those names are tips in the tree")
-  if (ape::Ntip(tree) - length(tips) < 3) {
-    stop("That would leave fewer than three tips")
+# Add a transformed copy of a numeric column. The original is never replaced,
+# so a transform can be undone by picking the other column again.
+transform_column <- function(dat, column, transform) {
+  if (!column %in% names(dat)) stop("Column '", column, "' is not in the table")
+  x <- dat[[column]]
+  if (!is.numeric(x)) stop("Column '", column, "' is not numeric")
+
+  if (transform %in% c("log", "log10", "sqrt") && any(x <= 0, na.rm = TRUE)) {
+    stop("Column '", column, "' has values at or below zero, which ", transform,
+         " cannot take. Shift the values first, or pick another transform.")
   }
-  tree <- ape::drop.tip(tree, tips)
-  dat <- dat[as.character(dat[[species_col]]) %in% tree$tip.label, , drop = FALSE]
+
+  new <- switch(transform,
+    log = log(x),
+    log10 = log10(x),
+    sqrt = sqrt(x),
+    scale = as.numeric(scale(x)),
+    stop("Unknown transform"))
+
+  name <- paste0(transform, "_", column)
+  dat[[name]] <- new
+  list(dat = dat, name = name)
+}
+
+
+# Remove species with no value in a column, from both the table and the tree.
+# Several analyses refuse missing data outright, so this is how a user gets
+# past that without editing their file.
+drop_missing <- function(tree, dat, species_col, column) {
+  if (!column %in% names(dat)) stop("Column '", column, "' is not in the table")
+  x <- dat[[column]]
+  blank <- is.na(x) | (is.character(x) & trimws(as.character(x)) == "")
+  if (!any(blank)) stop("'", column, "' has no missing values")
+
+  removed <- as.character(dat[[species_col]])[blank]
+  if (ape::Ntip(tree) - length(removed) < 3) {
+    stop("That would leave fewer than three species")
+  }
+
+  tree <- ape::drop.tip(tree, removed)
+  dat <- dat[!blank, , drop = FALSE]
   dat <- dat[match(tree$tip.label, as.character(dat[[species_col]])), , drop = FALSE]
   rownames(dat) <- NULL
-  list(tree = tree, dat = dat)
+  list(tree = tree, dat = dat, removed = removed)
 }
 
 
@@ -77,7 +173,7 @@ trait_vector <- function(tree, dat, species_col, column) {
 }
 
 
-# The standard tree figure used on the data screen
+# The standard tree figure
 plot_tree <- function(tree, show_labels = TRUE) {
   cex <- if (ape::Ntip(tree) > 80) 0.4 else 0.6
   plot(tree, show.tip.label = show_labels, cex = cex,
@@ -93,8 +189,8 @@ example_data <- function(n = 60, seed = 1) {
   x <- ape::rTraitCont(tree, sigma = 0.3)
   y <- 1.5 * x + ape::rTraitCont(tree, sigma = 0.2)
   dat <- data.frame(species = tree$tip.label,
-                    body_size = as.numeric(x),
-                    range_size = as.numeric(y),
+                    body_size = exp(as.numeric(x)),
+                    range_size = exp(as.numeric(y)),
                     richness = 1 + stats::rpois(n, 2),
                     habitat = sample(c("forest", "open"), n, replace = TRUE),
                     stringsAsFactors = FALSE)

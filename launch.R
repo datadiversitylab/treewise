@@ -73,11 +73,6 @@ Sys.setenv(TREEWISE_ROOT = app_dir)
 
 url <- sprintf("http://127.0.0.1:%d/?token=%s", port, token)
 
-# Render plots through cairo rather than quartz.
-if (isTRUE(capabilities("cairo"))) {
-  options(bitmapType = "cairo")
-}
-
 # The server blocks once it starts, so queue the browser to open just after
 later::later(function() utils::browseURL(url), delay = 1.5)
 
