@@ -1,5 +1,6 @@
 [![check](https://github.com/datadiversitylab/treewise/actions/workflows/check.yml/badge.svg)](https://github.com/datadiversitylab/treewise/actions/workflows/check.yml)
 [![release](https://img.shields.io/github/v/release/datadiversitylab/treewise)](https://github.com/datadiversitylab/treewise/releases/latest)
+[![DOI](https://zenodo.org/badge/github/1421683798.svg)](https://doi.org/10.5281/zenodo.24942596)
 
 # treewise
 
