@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: treewise
+abstract: "Point-and-click phylogenetic comparative methods with reproducible R code."
+type: software
+authors:
+  - given-names: Cristian
+    family-names: Román-Palacios
+    orcid: "https://orcid.org/0000-0003-1696-4886"
+    affiliation: "College of Information Science, University of Arizona"
+repository-code: "https://github.com/datadiversitylab/treewise"
+license: GPL-3.0-or-later
+version: 0.2.1
+date-released: "2026-12-07"
+keywords:
+  - phylogenetics
+  - comparative methods
+  - R
