@@ -29,14 +29,6 @@ app_version <- if (file.exists(version_file)) {
 }
 Sys.setenv(TREEWISE_VERSION = app_version)
 
-# Choose a raster device from what this R build actually has
-if (isTRUE(capabilities("cairo"))) {
-  options(bitmapType = "cairo")
-} else if (!isTRUE(capabilities("aqua"))) {
-  message("This R build has neither cairo nor quartz, so figures will not draw. ",
-          "Installing R from https://cran.r-project.org fixes it.")
-}
-
 # Only what the app itself needs. An analysis installs its own @needs packages
 # the first time someone opens it.
 deps <- c("plumber", "later", "zip", "ape")
