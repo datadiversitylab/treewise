@@ -136,7 +136,7 @@ r <- run_one("pgls", list(response = "range_size", predictors = "body_size",
 if (!is.null(r)) {
   cat("     slope on the raw scale:", signif(r$coefficients[2, 2], 3), "\n")
 }
-r <- run_one("pgls", list(response = "range_size", predictors = "log_body_size",
+r <- run_one("pgls", list(response = "range_size", predictors = "body_size",
                           lambda = "ML"))
 run_one("ace", list(trait = "body_size", method = "REML"))
 run_one("ace-discrete", list(trait = "habitat", model = "ER"))
