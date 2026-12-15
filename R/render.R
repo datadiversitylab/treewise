@@ -1,6 +1,5 @@
 # render.R
-# Specs become forms, results become HTML. Both directions live here so the
-# api file stays thin and the analyses never touch markup.
+# Specs become forms, results become HTML
 
 
 esc <- function(x) {

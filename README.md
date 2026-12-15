@@ -10,17 +10,17 @@ Point and click comparative analyses in R.
 
     Rscript launch.R
 
-The first run installs what the app itself needs and downloads htmx. That takes a few minutes and happens once. Note that **Load example data** simulates a tree with two continuous traits, richness counts, and a categorical column.
+The first run installs what the app itself needs and downloads htmx. That takes a few minutes but only happens once. Note that **Load example data** simulates a tree with two continuous traits, richness counts, and a categorical column.
 
 ## Testing
 
     Rscript tools/test-engine.R
 
-Loads the registry, checks that every annotation block agrees with its function, runs every analysis, and renders the results.
+This routine loads the registry, checks that every annotation block agrees with its function, runs all of the analysis that are currently implemented in treewise, and renders the results.
 
 ## Adding an analysis
 
-Drop a file in `analyses/`. Restart the software. The new function should show up in the list. A file looks like this:
+Adding a new analysis involves dropping a file under `analyses/`. Once that has happened, restart the software. The new function should show up in the list. A file looks like this:
 
 ```r
 #' @analysis Phylogenetic regression
@@ -58,14 +58,14 @@ Writing `numeric` after `column` or `columns` offers only the numeric columns.
 
 ### What the function receives
 
-Always `tree` and `dat`, which is why neither is ever declared. Then one argument per `@arg` line, by name.
+Mos of the time, functions receive a `tree` and `dat`. This is why these two are not declared explicitly as they are always passed to each function. Then one argument per `@arg` line, by name.
 
 `dat` arrives with its rows in the same order as `tree$tip.label`, already matched and trimmed. A trait vector is just:
 
     x <- dat[[trait]]
     names(x) <- tree$tip.label
 
-An analysis never changes the tree or the table.
+Note that an analysis never changes the tree or the table that gets passed to it.
 
 ### What the function returns
 
@@ -84,9 +84,9 @@ If a function is returned, the analysis makes a figure. It takes no arguments an
 
 The block documents the function right after it, the same rule roxygen uses. So any helper an analysis needs should be placed above the block. If a helper sits between the block and the main function, the registry registers the helper, validation fails, and the startup message names the function it found. `analyses/diversification.R` shows the layout.
 
-### Issues are caught at load time
+### Issues are expected to be caught at load time
 
-The registry compares the `@arg` lines against the function's own arguments and refuses to register anything that disagrees. It names the mismatch. A file that fails to parse is reported and skipped but this is never silent.
+The registry compares the `@arg` lines against the function's own arguments and refuses to register anything that disagrees. A file that fails to parse is reported and skipped to ensure that treewise is robust to these problems (yet, these problems get explicitly reported).
 
 ### These files are adapters
 
@@ -94,7 +94,7 @@ Note that most functions do not take a tree and a data frame. They need a formul
 
 ## Suggesting an analysis
 
-Please open an issue. There is a form for it. 
+To suggest a new analysis, please open an issue. There is already a template for it in treewise's repository. 
 
 ## Layout
 
@@ -108,35 +108,29 @@ Please open an issue. There is a form for it.
 
 ## How it works
 
-`launch.R` picks a free port, mints a random token, starts plumber bound to `127.0.0.1`, and opens the browser at a URL carrying the token.
+In general, `launch.R` picks a free port, generates a random token, starts plumber bound to `127.0.0.1`, and opens the browser at a URL that carries the token.
 
-htmx handles the interaction. Endpoints return HTML fragments and htmx swaps them into the page. One generic `/api/run` endpoint serves every analysis.
+Note that htmx handles interactions. Endpoints return HTML fragments and htmx swaps them into the page. We use a single generic `/api/run` endpoint to serve every analysis.
 
 ## Building the downloads
 
+To generate the releases, one should use the following code from the root:
+
     bash tools/build-release.sh
 
-Three files land in `release/`, one per platform:
+Once it runs, three files are saved to `release/`. Each of these should be used to open the point and click software in each OS:
 
     treewise-0.1.0-mac.dmg        open it, drag to the apps folder, double-click
     treewise-0.1.0-windows.zip    unzip, double-click Treewise.bat
     treewise-0.1.0-linux.tar.gz   untar, double-click treewise.sh
 
-R has to be installed.
-
-# Automation
-
-Two workflows, in `.github/workflows/`.
-
-`check.yml` runs on every push and pull request. 
-`release.yml` builds all three downloads. To create a new release, use the Actions tab, pick **release**, click Run workflow, and choose patch, minor, or major. It raises the version, commits, tags, builds, and publishes. The version is included in `VERSION`.
+Note that R has to be installed for treewise to work.
 
 ## Future work
 
-**Uploads.** `save_upload()` in `api/plumber.R` handles several shapes because plumber's multipart parser behaves differently across versions. If a file will not load, print `str(req$body)` in the endpoint and fix that one function.
+There are a number of aspects that remain to be explored in treewise for future releases.
 
-**Multi-select arguments.** A `columns` field sends one entry per selection. `pick()` gathers repeated form fields rather than taking only the first. Check it once with two predictors selected, because this is the one place a silent wrong answer could hide.
-
-**Column names with commas** will break a `columns` field, since the fallback splits on commas. Rename the column.
-
-**No progress reporting for long runs**
+- **Uploads.** `save_upload()` in `api/plumber.R` handles several shapes because plumber's multipart parser behaves differently across versions. If a file will not load, print `str(req$body)` in the endpoint and fix that one function.
+- **Multi-select arguments.** A `columns` field sends one entry per selection. `pick()` gathers repeated form fields rather than taking only the first. Check it once with two predictors selected, because this is the one place a silent wrong answer could hide.
+- **Column names with commas** will break a `columns` field, since the fallback splits on commas. Rename the column.
+- **No progress reporting for long runs**

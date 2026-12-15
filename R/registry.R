@@ -1,6 +1,6 @@
 # registry.R
 # Reads the analyses folder and turns each annotation block into a spec the
-# interface can render. Nothing here knows what any analysis does.
+# interface can render.
 #
 # An analysis file looks like this:
 #
@@ -127,7 +127,7 @@ validate_spec <- function(spec, fn) {
 
 
 # Load every analysis in a folder. A file that fails to parse is reported and
-# skipped, so one broken analysis never stops the app from starting.
+# skipped
 load_analyses <- function(dir) {
   files <- list.files(dir, pattern = "\\.[Rr]$", full.names = TRUE)
   out <- list()

@@ -1,12 +1,9 @@
 # plumber.R
-# The HTTP layer. It knows about screens and state, never about statistics.
-# Adding an analysis needs no change to this file.
+# The HTTP layer
 
 app_root <- Sys.getenv("TREEWISE_ROOT", unset = getwd())
 in_app <- function(...) file.path(app_root, ...)
 
-# The launcher sets this, but read the file directly so the API also reports
-# the right version when it is started some other way
 app_version <- Sys.getenv("TREEWISE_VERSION", unset = "")
 if (!nzchar(app_version)) {
   version_file <- in_app("VERSION")
@@ -49,8 +46,7 @@ current_data <- function() {
 }
 
 
-# Repeated form fields arrive as several entries with the same name, so pull
-# them all rather than only the first
+# Repeated form fields arrive as several entries with the same name
 pick <- function(lst, name) {
   if (is.null(lst) || length(lst) == 0) return(NULL)
   hit <- lst[names(lst) == name]
@@ -104,7 +100,7 @@ save_upload <- function(part, ext) {
 }
 
 
-# Out of band swap, so one response can refresh more than one panel
+# Out of band swap. This means that one response can refresh more than one panel
 oob <- function(id, html) {
   sprintf("<div id='%s' hx-swap-oob='true'>%s</div>", id, html)
 }

@@ -14,7 +14,7 @@ app_dir <- if (length(file_arg) > 0) {
 setwd(app_dir)
 
 
-# Packages go in a private library so the user's own library is never touched
+# Packages go in a private library. The user's own library is never touched
 lib <- tools::R_user_dir("treewise", "data")
 dir.create(lib, recursive = TRUE, showWarnings = FALSE)
 .libPaths(c(lib, .libPaths()))
@@ -73,7 +73,7 @@ Sys.setenv(TREEWISE_ROOT = app_dir)
 
 url <- sprintf("http://127.0.0.1:%d/?token=%s", port, token)
 
-# The server blocks once it starts, so queue the browser to open just after
+# The server blocks once it starts
 later::later(function() utils::browseURL(url), delay = 1.5)
 
 message("Treewise is running at:")

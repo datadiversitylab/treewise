@@ -1,6 +1,6 @@
 # data.R
 # Reading, previewing, processing, matching, and adjusting. Everything that
-# changes the tree or the table happens here, never inside an analysis.
+# changes the tree or the table happens in this script.
 
 
 # Read a tree whether the file is newick or nexus
@@ -17,7 +17,7 @@ read_tree_any <- function(path) {
 }
 
 
-# What the tree is, reported before any table is loaded
+# What the tree is
 tree_facts <- function(tree) {
   depths <- ape::node.depth.edgelength(tree)
   list(tips = ape::Ntip(tree),
@@ -31,7 +31,7 @@ tree_facts <- function(tree) {
 }
 
 
-# The first few tip labels, so the user can see what names the tree actually uses
+# The first few tip labels
 tip_preview <- function(tree, n = 8) {
   labels <- tree$tip.label
   shown <- utils::head(labels, n)
@@ -39,7 +39,7 @@ tip_preview <- function(tree, n = 8) {
 }
 
 
-# The first few values of one column, so the user can see what is in it
+# The first few values of one column
 column_preview <- function(dat, column, n = 10) {
   if (!column %in% names(dat)) stop("Column '", column, "' is not in the table")
   x <- dat[[column]]
@@ -52,8 +52,7 @@ column_preview <- function(dat, column, n = 10) {
 }
 
 
-# Extend terminal branches so every tip ends at the same depth. This is the
-# extend kludge, not a dating method, and it does change branch lengths.
+# Extend terminal branches if needed
 ultrametrize <- function(tree) {
   n <- ape::Ntip(tree)
   depths <- ape::node.depth.edgelength(tree)[seq_len(n)]
@@ -64,8 +63,7 @@ ultrametrize <- function(tree) {
 }
 
 
-# Tree processing. Polytomies are resolved with zero length branches, which is
-# what multi2di does, so a forced binary tree carries no new information.
+# Tree processing steps if needed
 process_tree <- function(tree, action) {
   if (identical(action, "ultrametric")) {
     if (ape::is.ultrametric(tree)) stop("The tree is already ultrametric")
@@ -79,8 +77,7 @@ process_tree <- function(tree, action) {
 }
 
 
-# Line up the tree and the table on a species column.
-# Returns both trimmed to the species they share, and says what was lost.
+# Match the tree and the table on a species column.
 match_data <- function(tree, dat, species_col) {
   if (!species_col %in% names(dat)) {
     stop("Column '", species_col, "' is not in the table")
@@ -117,8 +114,7 @@ match_data <- function(tree, dat, species_col) {
 }
 
 
-# Add a transformed copy of a numeric column. The original is never replaced,
-# so a transform can be undone by picking the other column again.
+# Add a transformed copy of a numeric column. The original is never replaced.
 transform_column <- function(dat, column, transform) {
   if (!column %in% names(dat)) stop("Column '", column, "' is not in the table")
   x <- dat[[column]]
@@ -143,8 +139,7 @@ transform_column <- function(dat, column, transform) {
 
 
 # Remove species with no value in a column, from both the table and the tree.
-# Several analyses refuse missing data outright, so this is how a user gets
-# past that without editing their file.
+# This can be adjusted down the line in case people want to impute data on treewise
 drop_missing <- function(tree, dat, species_col, column) {
   if (!column %in% names(dat)) stop("Column '", column, "' is not in the table")
   x <- dat[[column]]
@@ -164,8 +159,7 @@ drop_missing <- function(tree, dat, species_col, column) {
 }
 
 
-# One column of the table as a named vector in tip order, which is the shape
-# almost every comparative function wants
+# One column of the table as a named vector in tip order.
 trait_vector <- function(tree, dat, species_col, column) {
   x <- dat[[column]]
   names(x) <- as.character(dat[[species_col]])
@@ -181,8 +175,7 @@ plot_tree <- function(tree, show_labels = TRUE) {
 }
 
 
-# A small simulated dataset so the app can be tried with nothing at hand.
-# The trait relationship is real by construction, so a regression should find it.
+# A small simulated dataset for treewise.
 example_data <- function(n = 60, seed = 1) {
   set.seed(seed)
   tree <- ape::rphylo(n, birth = 0.2, death = 0.05)
